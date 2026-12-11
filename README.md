@@ -1,5 +1,7 @@
 # 🐳 DeepSeek Whale — DeepSeek Off-Peak Pricing Indicator for Hermes Agent Desktop
 
+![Titlebar live: blue x0.5 off-peak vs grey PEAK](docs/titlebar-demo.png)
+
 ![DeepSeek Whale](docs/social-preview.png)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Hermes Desktop plugin](https://img.shields.io/badge/Hermes-Desktop%20plugin-8A63D2.svg)](https://github.com/NousResearch/hermes-agent)
