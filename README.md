@@ -21,6 +21,8 @@ Peak hours per [DeepSeek's pricing page](https://api-docs.deepseek.com/quick_sta
 
 Note: the plugin is pure clock math with no holiday calendar, so on a Chinese public holiday that falls on a weekday it will still show peak — when in doubt, check the pricing page.
 
+The two peak windows are half-open and do not touch: `[01:00, 04:00)` and `[06:00, 10:00)` UTC. The gap between them, 04:00–06:00 UTC on a weekday, bills at the off-peak rate, and the boundary hours follow the same rule (`04:00:00` is already off-peak, `06:00:00` is already peak).
+
 ## How it works
 
 ```mermaid
@@ -42,15 +44,33 @@ flowchart LR
 
 ## Install (Hermes desktop plugin)
 
-Copy `desktop/plugin.js` into your Hermes home:
+The plugin is one file, `desktop/plugin.js`, and it has to land at this exact path:
 
 ```
 $HERMES_HOME/desktop-plugins/deepseek-whale/plugin.js
 ```
 
-(folder name must equal the plugin `id`, which is `deepseek-whale`). Then in the desktop app: Ctrl+K → **Reload desktop plugins**. Toggle it in Settings → Plugins.
+`$HERMES_HOME` is your Hermes home directory: `~/.hermes` on macOS and Linux, `%USERPROFILE%\.hermes` on Windows. The `deepseek-whale` folder name is not decoration — it must equal the plugin `id` in `plugin.yaml`, and a mismatch loads nothing, silently. Create the folder if it is not there already.
 
-Requires the Hermes desktop app (`hermes desktop`). Built on the [@hermes/plugin-sdk](https://hermes-agent.nousresearch.com/docs/developer-guide/desktop-plugin-sdk) titlebar contribution area — single ESM file, no build step.
+From a clone of this repo (bash):
+
+```bash
+git clone https://github.com/bmtrnavsky/deepseek-whale.git
+mkdir -p "$HERMES_HOME/desktop-plugins/deepseek-whale"
+cp deepseek-whale/desktop/plugin.js "$HERMES_HOME/desktop-plugins/deepseek-whale/plugin.js"
+```
+
+Windows PowerShell equivalent:
+
+```powershell
+git clone https://github.com/bmtrnavsky/deepseek-whale.git
+New-Item -ItemType Directory -Force "$env:USERPROFILE\.hermes\desktop-plugins\deepseek-whale" | Out-Null
+Copy-Item deepseek-whale\desktop\plugin.js "$env:USERPROFILE\.hermes\desktop-plugins\deepseek-whale\plugin.js"
+```
+
+Then in the desktop app: Ctrl+K → **Reload desktop plugins**. Toggle it in Settings → Plugins; the whale appears in the titlebar next to the settings gear.
+
+Requires the Hermes desktop app (`hermes desktop`). Built on the [@hermes/plugin-sdk](https://hermes-agent.nousresearch.com/docs/developer-guide/desktop-plugin-sdk) titlebar contribution area — single ESM file, no build step, nothing to compile.
 
 ## FAQ
 
@@ -75,6 +95,17 @@ const PEAK_WINDOWS = [[1, 4], [6, 10]]
 ## Keywords
 
 deepseek, deepseek-api, peak-hours, off-peak, api-pricing, cost-optimization, hermes-agent, desktop-plugin, titlebar-widget, llm-pricing
+
+## More in this suite
+
+Four public MIT projects, each usable on its own:
+
+| Project | What it gives you |
+|---|---|
+| [storm-fusion-research-pipeline](https://github.com/bmtrnavsky/storm-fusion-research-pipeline) | Multi-model research panel: seats retrieve and cite, a verifier checks every quote, a human holds the gates. |
+| [spec-driven-data-analysis](https://github.com/bmtrnavsky/spec-driven-data-analysis) | Data analysis that shows its work: the question is locked before the data opens, evidence is append-only, a fresh reviewer checks it. |
+| [scire-sensus](https://github.com/bmtrnavsky/scire-sensus) | Personal knowledge RAG on Postgres/pgvector: hybrid search where every hit carries its file path and page. |
+| [deepseek-whale](https://github.com/bmtrnavsky/deepseek-whale) | This plugin: DeepSeek peak/off-peak pricing in the Hermes desktop titlebar. |
 
 ## License
 
