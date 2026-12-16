@@ -76,6 +76,10 @@ Then in the desktop app: Ctrl+K → **Reload desktop plugins**. Toggle it in Set
 
 Requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`) with the Hermes desktop app (`hermes desktop`). Built on the [@hermes/plugin-sdk](https://hermes-agent.nousresearch.com/docs/developer-guide/desktop-plugin-sdk) status bar contribution area (`STATUSBAR_AREAS.right`) — single ESM file, no build step, nothing to compile.
 
+### Hermes below 1.0
+
+Version 1.2.0 requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`). On older Hermes, install the [v1.1.0 release](https://github.com/bmtrnavsky/deepseek-whale/releases/tag/1.1.0) instead — its `desktop/plugin.js` puts the whale in the pre-1.0 titlebar and installs the same way. Catalog installs below 1.0 are gated by `requires_hermes` and stay on their current pin.
+
 ## FAQ
 
 **When are DeepSeek off-peak hours?**
