@@ -1,12 +1,14 @@
 # 🐳 DeepSeek Whale — DeepSeek Off-Peak Pricing Indicator for Hermes Agent Desktop
 
-![Titlebar live: blue x0.5 off-peak vs grey PEAK](docs/titlebar-demo.png)
+![Chip states: blue x0.5 off-peak vs grey PEAK](docs/titlebar-demo.png)
 
 ![DeepSeek Whale](docs/social-preview.png)
 
+![Live in the Hermes 1.0 status bar: Cache live, Smart, grey whale PEAK, v1.0.3](docs/statusbar-demo.png)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE) [![Hermes Desktop plugin](https://img.shields.io/badge/Hermes-Desktop%20plugin-8A63D2.svg)](https://github.com/NousResearch/hermes-agent)
 
-A live [DeepSeek API](https://api-docs.deepseek.com/quick_start/pricing) pricing indicator for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) desktop app. A whale in the titlebar tells you at a glance whether DeepSeek is in **peak hours (full price)** or **off-peak hours (half-price discount)**, so you never burn full-price tokens by accident.
+A live [DeepSeek API](https://api-docs.deepseek.com/quick_start/pricing) pricing indicator for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) desktop app. A whale chip in the status bar tells you at a glance whether DeepSeek is in **peak hours (full price)** or **off-peak hours (half-price discount)**, so you never burn full-price tokens by accident.
 
 - 🔵 **Off-peak = half price** — full-color blue whale with `x0.5`
 - ⚪ **Peak = full price** — greyed-out whale with `PEAK`
@@ -17,7 +19,7 @@ Also answers to Ctrl+K → `DeepSeek Whale: peak status`.
 
 ## Why this exists
 
-DeepSeek charges full price during peak hours and ~50% off during off-peak hours. That pricing question — *"am I in peak right now?"* — deserves an answer without opening a browser tab. This plugin puts it in the Hermes desktop titlebar, next to the settings gear.
+DeepSeek charges full price during peak hours and ~50% off during off-peak hours. That pricing question — *"am I in peak right now?"* — deserves an answer without opening a browser tab. This plugin puts it in the Hermes desktop status bar, alongside the workspace and cache chips. (Hermes Desktop 1.0’s redesigned shell retired the window titlebar band, so version 1.2.0 moved the chip from the titlebar to the status bar.)
 
 Peak hours per [DeepSeek's pricing page](https://api-docs.deepseek.com/quick_start/pricing): 01:00–04:00 and 06:00–10:00 UTC, Monday through Friday, excluding Chinese public holidays. All other hours are off-peak, including full weekends and Chinese public holidays in full.
 
@@ -52,7 +54,7 @@ The plugin is one file, `desktop/plugin.js`, and it has to land at this exact pa
 $HERMES_HOME/desktop-plugins/deepseek-whale/plugin.js
 ```
 
-`$HERMES_HOME` is your Hermes home directory: `~/.hermes` on macOS and Linux, `%USERPROFILE%\.hermes` on Windows. The `deepseek-whale` folder name is not decoration — it must equal the plugin `id` in `plugin.yaml`, and a mismatch loads nothing, silently. Create the folder if it is not there already.
+`$HERMES_HOME` is your Hermes home directory: `~/.hermes` on macOS and Linux, `%USERPROFILE%\.hermes` on Windows by default (some setups point `HERMES_HOME` elsewhere, e.g. `~/.hermes-home`). The `deepseek-whale` folder name is not decoration — it must equal the plugin `id` in `plugin.yaml`, and a mismatch loads nothing, silently. Create the folder if it is not there already.
 
 From a clone of this repo (bash):
 
@@ -70,9 +72,9 @@ New-Item -ItemType Directory -Force "$env:USERPROFILE\.hermes\desktop-plugins\de
 Copy-Item deepseek-whale\desktop\plugin.js "$env:USERPROFILE\.hermes\desktop-plugins\deepseek-whale\plugin.js"
 ```
 
-Then in the desktop app: Ctrl+K → **Reload desktop plugins**. Toggle it in Settings → Plugins; the whale appears in the titlebar next to the settings gear.
+Then in the desktop app: Ctrl+K → **Reload desktop plugins**. Toggle it in Settings → Plugins; the whale appears in the status bar chip strip at the bottom of the window (or in the System popover when the bar is collapsed).
 
-Requires the Hermes desktop app (`hermes desktop`). Built on the [@hermes/plugin-sdk](https://hermes-agent.nousresearch.com/docs/developer-guide/desktop-plugin-sdk) titlebar contribution area — single ESM file, no build step, nothing to compile.
+Requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`) with the Hermes desktop app (`hermes desktop`). Built on the [@hermes/plugin-sdk](https://hermes-agent.nousresearch.com/docs/developer-guide/desktop-plugin-sdk) status bar contribution area (`STATUSBAR_AREAS.right`) — single ESM file, no build step, nothing to compile.
 
 ## FAQ
 
@@ -96,7 +98,7 @@ const PEAK_WINDOWS = [[1, 4], [6, 10]]
 
 ## Keywords
 
-deepseek, deepseek-api, peak-hours, off-peak, api-pricing, cost-optimization, hermes-agent, desktop-plugin, titlebar-widget, llm-pricing
+deepseek, deepseek-api, peak-hours, off-peak, api-pricing, cost-optimization, hermes-agent, desktop-plugin, statusbar-widget, llm-pricing
 
 ## More in this suite
 
@@ -107,7 +109,7 @@ Four public MIT projects, each usable on its own:
 | [storm-fusion-research-pipeline](https://github.com/bmtrnavsky/storm-fusion-research-pipeline) | Multi-model research panel: seats retrieve and cite, a verifier checks every quote, a human holds the gates. |
 | [spec-driven-data-analysis](https://github.com/bmtrnavsky/spec-driven-data-analysis) | Data analysis that shows its work: the question is locked before the data opens, evidence is append-only, a fresh reviewer checks it. |
 | [scire-sensus](https://github.com/bmtrnavsky/scire-sensus) | Personal knowledge RAG on Postgres/pgvector: hybrid search where every hit carries its file path and page. |
-| [deepseek-whale](https://github.com/bmtrnavsky/deepseek-whale) | This plugin: DeepSeek peak/off-peak pricing in the Hermes desktop titlebar. |
+| [deepseek-whale](https://github.com/bmtrnavsky/deepseek-whale) | This plugin: DeepSeek peak/off-peak pricing in the Hermes desktop status bar. |
 
 ## License
 

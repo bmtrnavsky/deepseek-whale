@@ -1,13 +1,18 @@
-// DeepSeek Whale — titlebar chip showing DeepSeek API peak/off-peak status.
+// DeepSeek Whale — status-bar chip showing DeepSeek API peak/off-peak status.
 // Peak windows are fixed UTC slots: 01:00-04:00 and 06:00-10:00 UTC,
 // Monday through Friday only. Weekends (and Chinese public holidays)
 // are off-peak in full. Source: https://api-docs.deepseek.com/quick_start/pricing
 // Peak = full price (grey whale), off-peak = half price (blue whale).
-// Repaints every 30s by re-registering. No backend, no API key, clock math.
-import { PALETTE_AREA, TITLEBAR_AREAS, haptic, host } from '@hermes/plugin-sdk'
+//
+// Hermes Desktop 1.0's redesigned shell retires the window titlebar band and
+// parks titleBar.* slots hidden (inert), so the chip registers in the status
+// bar instead (STATUSBAR_AREAS.right) — the chip strip both shells render.
+// Repaints every 30s by dispose + re-register. No backend, no API key, clock math.
+import { PALETTE_AREA, STATUSBAR_AREAS, haptic, host } from '@hermes/plugin-sdk'
 import { jsx } from 'react/jsx-runtime'
 
 const ID = 'deepseek-whale'
+const CHIP_ID = 'whale'
 
 // [startHour, endHour) in UTC, weekdays only (getUTCDay 1-5).
 const PEAK_WINDOWS = [[1, 4], [6, 10]]
@@ -41,8 +46,7 @@ function whaleStatus(now) {
   return { inPeak: inPeak, minsToSwitch: mins }
 }
 
-function detailLine() {
-  const st = whaleStatus()
+function detailLine(st) {
   const hh = Math.floor(st.minsToSwitch / 60)
   const mm = st.minsToSwitch % 60
   const when = hh > 0 ? hh + 'h ' + mm + 'm' : mm + 'm'
@@ -51,48 +55,45 @@ function detailLine() {
     : 'DeepSeek OFF-PEAK x0.5, peak in ' + when
 }
 
-function WhaleButton() {
-  const st = whaleStatus()
-  return jsx('button', {
-    type: 'button',
-    title: detailLine(),
-    onClick: function () {
+/** The status-bar item (StatusbarItem shape) for the state as of now. */
+function whaleItem(st) {
+  const line = detailLine(st)
+  return {
+    id: CHIP_ID,
+    variant: 'text',
+    title: line,
+    icon: jsx('span', {
+      key: 'w',
+      'aria-hidden': true,
+      style: {
+        fontSize: '13px',
+        lineHeight: 1,
+        // blue whale at half price, grey whale at peak
+        filter: st.inPeak ? 'grayscale(1) opacity(0.6)' : 'none'
+      },
+      children: '🐳'
+    }),
+    label: jsx('span', { key: 't', children: st.inPeak ? 'PEAK' : 'x0.5' }),
+    onSelect: function () {
       haptic('tap')
-      host.notify({ kind: 'info', message: detailLine() })
-    },
-    style: {
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: '4px',
-      background: 'transparent',
-      border: 'none',
-      cursor: 'pointer',
-      padding: '2px 6px',
-      fontSize: '12px',
-      color: 'var(--ui-text-secondary)',
-      // blue whale at half price, grey whale at peak
-      filter: st.inPeak ? 'grayscale(1) opacity(0.6)' : 'none'
-    },
-    children: [
-      jsx('span', { key: 'w', style: { fontSize: '15px', lineHeight: 1 }, children: '🐳' }),
-      jsx('span', { key: 't', children: st.inPeak ? 'PEAK' : 'x0.5' })
-    ]
-  })
+      host.notify({ kind: 'info', message: line })
+    }
+  }
 }
 
 export default {
   id: ID, // must match the folder name
   name: 'DeepSeek Whale',
   register(ctx) {
-    let disposeWhale = null
+    let disposeChip = null
 
     const paint = function () {
-      if (disposeWhale) disposeWhale()
-      disposeWhale = ctx.register({
-        id: 'whale',
-        area: TITLEBAR_AREAS.right,
+      if (disposeChip) disposeChip()
+      disposeChip = ctx.register({
+        id: CHIP_ID,
+        area: STATUSBAR_AREAS.right,
         order: 999,
-        render: function () { return jsx(WhaleButton, {}) }
+        data: whaleItem(whaleStatus())
       })
     }
 
@@ -107,7 +108,7 @@ export default {
         id: 'deepseek-whale.status',
         label: 'DeepSeek Whale: peak status',
         keywords: ['deepseek', 'peak', 'whale', 'pricing'],
-        run: function () { host.notify({ kind: 'info', message: detailLine() }) }
+        run: function () { host.notify({ kind: 'info', message: detailLine(whaleStatus()) }) }
       }
     })
   }
