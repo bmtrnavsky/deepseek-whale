@@ -82,7 +82,7 @@ Version 1.2.1 requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`). On olde
 
 ## Color theme
 
-The chip ships with the **DeepSeek default** look: blue whale off-peak, greyed whale at peak. You can switch the chip's colors from **Settings → Plugins → DeepSeek Whale**, or press Ctrl+K and run `DeepSeek Whale: color theme`:
+The chip ships with the **DeepSeek default** look: blue whale off-peak, greyed whale at peak. You can switch the chip's colors from **Settings → Plugins → DeepSeek Whale**, or open the command palette and run `DeepSeek Whale: color theme`:
 
 - **DeepSeek default** — the original look (blue whale with `x0.5` off-peak, greyed whale with `PEAK` at peak).
 - **Traffic light** — green whale and label off-peak, red at peak, drawn from the app theme's success and danger colors so it matches every Hermes theme.
