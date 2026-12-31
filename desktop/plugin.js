@@ -8,14 +8,33 @@
 // parks titleBar.* slots hidden (inert), so the chip registers in the status
 // bar instead (STATUSBAR_AREAS.right) — the chip strip both shells render.
 // Repaints every 30s by dispose + re-register. No backend, no API key, clock math.
-import { PALETTE_AREA, STATUSBAR_AREAS, haptic, host } from '@hermes/plugin-sdk'
-import { jsx } from 'react/jsx-runtime'
+import { PALETTE_AREA, STATUSBAR_AREAS, SegmentedControl, haptic, host, pluginSettingsHref } from '@hermes/plugin-sdk'
+import { jsx, jsxs } from 'react/jsx-runtime'
+import { useState } from 'react'
 
 const ID = 'deepseek-whale'
 const CHIP_ID = 'whale'
 
 // [startHour, endHour) in UTC, weekdays only (getUTCDay 1-5).
 const PEAK_WINDOWS = [[1, 4], [6, 10]]
+
+// Chip color theme, stored under ctx.storage key `theme` (namespaced by the
+// host to hermes.plugin.deepseek-whale.theme). DeepSeek default is the
+// original look: blue whale emoji off-peak, greyed whale at peak.
+const THEME_KEY = 'theme'
+const THEME_MODES = ['deepseek', 'traffic', 'custom']
+const HEX_COLOR = /^#[0-9a-f]{6}$/i
+const DEFAULT_THEME = { mode: 'deepseek', offPeak: '#16a34a', peak: '#dc2626' }
+// Traffic-light preset follows the app's theme variables instead of fixed hex.
+const TRAFFIC_COLORS = { offPeak: 'var(--ui-success)', peak: 'var(--dt-destructive)' }
+
+// The whale glyph (24x24) used when the theme colors it; the emoji stays for
+// the DeepSeek default so that look is unchanged.
+const WHALE_PATHS = [
+  'M2.5 13.6C2.5 9.4 5.6 6.4 9.6 6.4c4.2 0 7.4 3.1 7.4 7.2 0 4.1-3.2 7.2-7.4 7.2-4 0-7.1-3-7.1-7.2Z',
+  'M16.6 13.6c1.3-.5 2.4-1.5 3.1-2.8.3-.5 1-.5 1.2.1.5 1.1.8 2.3.8 3.5s-.3 2.4-.8 3.5c-.2.6-.9.6-1.2.1-.7-1.3-1.8-2.3-3.1-2.8Z',
+  'M7.2 5.4c-.5-1.6.3-3.3 2-4-.4 1.3-.1 2.2.5 2.9.5.6.3 1.5-.5 1.9-.9.4-1.8 0-2-.8Z'
+]
 
 function isPeak(date) {
   var day = date.getUTCDay() // 0 = Sunday, 6 = Saturday
@@ -55,25 +74,64 @@ function detailLine(st) {
     : 'DeepSeek OFF-PEAK x0.5, peak in ' + when
 }
 
+/** Validate a theme; anything malformed falls back to `fallback` (DeepSeek default). */
+function normalizeTheme(raw, fallback) {
+  const base = fallback || DEFAULT_THEME
+  if (!raw || typeof raw !== 'object') return Object.assign({}, base)
+  if (!THEME_MODES.includes(raw.mode)) return Object.assign({}, base)
+  if (typeof raw.offPeak !== 'string' || !HEX_COLOR.test(raw.offPeak)) return Object.assign({}, base)
+  if (typeof raw.peak !== 'string' || !HEX_COLOR.test(raw.peak)) return Object.assign({}, base)
+  return { mode: raw.mode, offPeak: raw.offPeak.toLowerCase(), peak: raw.peak.toLowerCase() }
+}
+
+/** What the chip paints for a state: DeepSeek default keeps the emoji look. */
+function themePaint(theme, inPeak) {
+  if (theme.mode === 'traffic') {
+    return { svg: true, color: inPeak ? TRAFFIC_COLORS.peak : TRAFFIC_COLORS.offPeak }
+  }
+  if (theme.mode === 'custom') {
+    return { svg: true, color: inPeak ? theme.peak : theme.offPeak }
+  }
+  return { svg: false, color: null }
+}
+
 /** The status-bar item (StatusbarItem shape) for the state as of now. */
-function whaleItem(st) {
+function whaleItem(st, theme) {
   const line = detailLine(st)
+  const paint = themePaint(theme, st.inPeak)
+  const icon = paint.svg
+    ? jsx('svg', {
+        key: 'w',
+        width: 12,
+        height: 12,
+        viewBox: '0 0 24 24',
+        'aria-hidden': true,
+        style: { color: paint.color, flexShrink: 0 },
+        children: WHALE_PATHS.map(function (d, i) {
+          return jsx('path', { d: d, fill: 'currentColor' }, i)
+        })
+      })
+    : jsx('span', {
+        key: 'w',
+        'aria-hidden': true,
+        style: {
+          fontSize: '13px',
+          lineHeight: 1,
+          // blue whale at half price, grey whale at peak
+          filter: st.inPeak ? 'grayscale(1) opacity(0.6)' : 'none'
+        },
+        children: '🐳'
+      })
   return {
     id: CHIP_ID,
     variant: 'text',
     title: line,
-    icon: jsx('span', {
-      key: 'w',
-      'aria-hidden': true,
-      style: {
-        fontSize: '13px',
-        lineHeight: 1,
-        // blue whale at half price, grey whale at peak
-        filter: st.inPeak ? 'grayscale(1) opacity(0.6)' : 'none'
-      },
-      children: '🐳'
+    icon: icon,
+    label: jsx('span', {
+      key: 't',
+      style: paint.color ? { color: paint.color } : undefined,
+      children: st.inPeak ? 'PEAK' : 'x0.5'
     }),
-    label: jsx('span', { key: 't', children: st.inPeak ? 'PEAK' : 'x0.5' }),
     onSelect: function () {
       haptic('tap')
       host.notify({ kind: 'info', message: line })
@@ -81,11 +139,73 @@ function whaleItem(st) {
   }
 }
 
+/** Settings → Plugins page: pick the mode and, for custom, the two colors. */
+function ThemeSettings(props) {
+  const [theme, setLocal] = useState(props.theme)
+
+  const update = function (patch) {
+    // An invalid pick keeps the last good theme instead of storing junk.
+    const next = normalizeTheme(Object.assign({}, theme, patch), theme)
+    setLocal(next)
+    props.onChange(next)
+  }
+
+  const colorField = function (label, value, patch) {
+    return jsxs('label', {
+      className: 'flex items-center gap-2 text-xs',
+      children: [
+        jsx('input', {
+          type: 'color',
+          value: value,
+          'aria-label': label,
+          className: 'size-7 cursor-pointer rounded border border-(--dt-border) bg-transparent p-0',
+          onChange: function (event) { update(patch(event.target.value)) }
+        }),
+        jsx('span', { children: label }),
+        jsx('span', { className: 'font-mono text-(--ui-text-tertiary)', children: value })
+      ]
+    })
+  }
+
+  const children = [
+    jsx(SegmentedControl, {
+      value: theme.mode,
+      options: [
+        { id: 'deepseek', label: 'DeepSeek default' },
+        { id: 'traffic', label: 'Traffic light' },
+        { id: 'custom', label: 'Custom' }
+      ],
+      onChange: function (mode) { update({ mode: mode }) }
+    }, 'mode'),
+    jsx('p', {
+      key: 'hint',
+      className: 'text-xs text-(--ui-text-tertiary)',
+      children: theme.mode === 'deepseek'
+        ? 'Blue whale off-peak, greyed whale at peak (the original look).'
+        : theme.mode === 'traffic'
+          ? 'Green off-peak, red at peak.'
+          : 'Pick the off-peak and peak colors for the whale and its label.'
+    }, 'hint')
+  ]
+  if (theme.mode === 'custom') {
+    children.push(jsxs('div', {
+      key: 'colors',
+      className: 'flex flex-wrap items-center gap-4',
+      children: [
+        colorField('Off-peak color', theme.offPeak, function (value) { return { offPeak: value } }),
+        colorField('Peak color', theme.peak, function (value) { return { peak: value } })
+      ]
+    }))
+  }
+  return jsxs('div', { className: 'flex flex-col gap-3 p-1', children: children })
+}
+
 export default {
   id: ID, // must match the folder name
   name: 'DeepSeek Whale',
   register(ctx) {
     let disposeChip = null
+    let theme = normalizeTheme(ctx.storage.get(THEME_KEY, undefined))
 
     const paint = function () {
       if (disposeChip) disposeChip()
@@ -93,13 +213,30 @@ export default {
         id: CHIP_ID,
         area: STATUSBAR_AREAS.right,
         order: 999,
-        data: whaleItem(whaleStatus())
+        data: whaleItem(whaleStatus(), theme)
       })
+    }
+
+    // Persist the pick and repaint the chip now, not on the next 30s tick.
+    const setTheme = function (next) {
+      theme = normalizeTheme(next)
+      ctx.storage.set(THEME_KEY, theme)
+      paint()
     }
 
     paint()
     const timer = setInterval(paint, 30000)
     if (ctx.onDispose) ctx.onDispose(function () { clearInterval(timer) })
+
+    if (ctx.registerSettingsPage) {
+      ctx.registerSettingsPage({
+        id: 'theme',
+        title: 'DeepSeek Whale',
+        icon: 'symbol-color',
+        order: 100,
+        render: function () { return jsx(ThemeSettings, { theme: theme, onChange: setTheme }) }
+      })
+    }
 
     ctx.register({
       id: 'status',
@@ -109,6 +246,17 @@ export default {
         label: 'DeepSeek Whale: peak status',
         keywords: ['deepseek', 'peak', 'whale', 'pricing'],
         run: function () { host.notify({ kind: 'info', message: detailLine(whaleStatus()) }) }
+      }
+    })
+
+    ctx.register({
+      id: 'theme-command',
+      area: PALETTE_AREA,
+      data: {
+        id: 'deepseek-whale.theme',
+        label: 'DeepSeek Whale: color theme',
+        keywords: ['deepseek', 'whale', 'theme', 'color', 'traffic'],
+        run: function () { host.navigate(pluginSettingsHref(ID)) }
       }
     })
   }
