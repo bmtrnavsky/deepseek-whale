@@ -78,7 +78,17 @@ Requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`) with the Hermes deskto
 
 ### Hermes below 1.0
 
-Version 1.2.0 requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`). On older Hermes, install the [v1.1.0 release](https://github.com/bmtrnavsky/deepseek-whale/releases/tag/1.1.0) instead — its `desktop/plugin.js` puts the whale in the pre-1.0 titlebar and installs the same way. Catalog installs below 1.0 are gated by `requires_hermes` and stay on their current pin.
+Version 1.2.1 requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`). On older Hermes, install the [v1.1.0 release](https://github.com/bmtrnavsky/deepseek-whale/releases/tag/1.1.0) instead — its `desktop/plugin.js` puts the whale in the pre-1.0 titlebar and installs the same way. Catalog installs below 1.0 are gated by `requires_hermes` and stay on their current pin.
+
+## Color theme
+
+The chip ships with the **DeepSeek default** look: blue whale off-peak, greyed whale at peak. You can switch the chip's colors from **Settings → Plugins → DeepSeek Whale**, or press Ctrl+K and run `DeepSeek Whale: color theme`:
+
+- **DeepSeek default** — the original look (blue whale with `x0.5` off-peak, greyed whale with `PEAK` at peak).
+- **Traffic light** — green whale and label off-peak, red at peak, drawn from the app theme's success and danger colors so it matches every Hermes theme.
+- **Custom** — pick your own off-peak and peak colors with the two color pickers.
+
+The chip repaints as soon as you pick. Your choice is saved in the plugin's own storage and restored on the next launch; a fresh install stays on DeepSeek default. Changing the theme only recolors the chip — the peak/off-peak math and countdown are unchanged.
 
 ## FAQ
 
@@ -98,6 +108,14 @@ If DeepSeek changes its peak schedule, edit `PEAK_WINDOWS` at the top of `deskto
 ```js
 // [startHour, endHour) in UTC
 const PEAK_WINDOWS = [[1, 4], [6, 10]]
+```
+
+## Development
+
+Run the theme tests with plain Node (no install needed):
+
+```bash
+node --test test/theme.test.mjs
 ```
 
 ## Keywords
