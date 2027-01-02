@@ -529,6 +529,7 @@ test('palette command opens the DeepSeek Whale settings page with warning-aware 
   plugin.register(ctx)
   const command = ctx.palette.find(entry => entry.id === 'deepseek-whale.theme')
   assert.ok(command, 'palette command registered')
+  assert.equal(command.label, 'DeepSeek Whale: color theme')
   assert.ok(command.keywords.includes('warning'), 'palette keywords mention warning')
   assert.ok(command.keywords.includes('stoplight'), 'palette keywords mention stoplight')
   globalThis.__whaleNavigated = undefined
