@@ -54,6 +54,18 @@ flowchart LR
 
 ## Install (Hermes desktop plugin)
 
+### From the Hermes plugin catalog
+
+DeepSeek Whale is in the official Hermes plugin catalog. In the desktop app open **Settings → Plugins** and install **DeepSeek Whale**, or from a terminal:
+
+```bash
+hermes plugins install deepseek-whale
+```
+
+Update it with `hermes plugins update deepseek-whale`. Catalog installs are pinned to a reviewed commit, so use the update command rather than copying files over the installed copy.
+
+### Manual install
+
 The plugin is one file, `desktop/plugin.js`, and it has to land at this exact path:
 
 ```
