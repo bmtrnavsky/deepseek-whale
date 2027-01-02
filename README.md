@@ -11,6 +11,7 @@
 A live [DeepSeek API](https://api-docs.deepseek.com/quick_start/pricing) pricing indicator for the [Hermes Agent](https://github.com/NousResearch/hermes-agent) desktop app. A whale chip in the status bar tells you at a glance whether DeepSeek is in **peak hours (full price)** or **off-peak hours (half-price discount)**, so you never burn full-price tokens by accident.
 
 - 🔵 **Off-peak = half price** — full-color blue whale with `x0.5`
+- 🟡 **30-minute warning** — the last 30 minutes before a peak window starts: the label switches to `PEAK in Nm` so you can finish or wait
 - ⚪ **Peak = full price** — greyed-out whale with `PEAK`
 
 Click the whale (or hover) for a live countdown to the next pricing switch. Repaints every 30 seconds. No backend, no API key — pure clock math against DeepSeek's fixed UTC peak windows (01:00–04:00 and 06:00–10:00 UTC, Monday–Friday excluding Chinese public holidays; weekends and holidays always off-peak).
@@ -27,6 +28,8 @@ Note: the plugin is pure clock math with no holiday calendar, so on a Chinese pu
 
 The two peak windows are half-open and do not touch: `[01:00, 04:00)` and `[06:00, 10:00)` UTC. The gap between them, 04:00–06:00 UTC on a weekday, bills at the off-peak rate, and the boundary hours follow the same rule (`04:00:00` is already off-peak, `06:00:00` is already peak).
 
+The 30-minute warning starts exactly 30 minutes before a peak window begins (inclusive at the 30:00 mark: `00:30:00` UTC warns for the `01:00` peak, `00:29:59` does not; likewise `05:30:00` for the `06:00` peak). It never shows during peak itself, and weekends never warn.
+
 ## How it works
 
 ```mermaid
@@ -34,9 +37,12 @@ flowchart LR
     CLK([system clock UTC]) --> WK{weekday?}
     WK -- no --> BLUE([blue whale x0.5])
     WK -- yes --> WIN{in 01-04 or 06-10 UTC?}
-    WIN -- no --> BLUE
     WIN -- yes --> GREY([grey whale PEAK])
+    WIN -- no --> NEAR{peak starts within 30 min?}
+    NEAR -- yes --> WARN([PEAK in Nm warning])
+    NEAR -- no --> BLUE
     BLUE --> CD[countdown to next switch]
+    WARN --> CD
     GREY --> CD
     CD --> RE[repaint 30s]
     RE --> CLK
@@ -78,25 +84,28 @@ Requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`) with the Hermes deskto
 
 ### Hermes below 1.0
 
-Version 1.2.1 requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`). On older Hermes, install the [v1.1.0 release](https://github.com/bmtrnavsky/deepseek-whale/releases/tag/1.1.0) instead — its `desktop/plugin.js` puts the whale in the pre-1.0 titlebar and installs the same way. Catalog installs below 1.0 are gated by `requires_hermes` and stay on their current pin.
+Version 1.2.2 requires Hermes 1.0 or newer (`requires_hermes: '>=1.0'`). On older Hermes, install the [v1.1.0 release](https://github.com/bmtrnavsky/deepseek-whale/releases/tag/1.1.0) instead — its `desktop/plugin.js` puts the whale in the pre-1.0 titlebar and installs the same way. Catalog installs below 1.0 are gated by `requires_hermes` and stay on their current pin.
 
 ## Color theme
 
-The chip ships with the **DeepSeek default** look: blue whale off-peak, greyed whale at peak. You can switch the chip's colors from **Settings → Plugins → DeepSeek Whale**, or press Ctrl+K (Cmd+K on macOS) and run `DeepSeek Whale: color theme`:
+The chip ships with the **Legacy blue / grey** look: blue whale off-peak, greyed whale at peak. You can switch the chip's colors from **Settings → Plugins → DeepSeek Whale**, or press Ctrl+K and run `DeepSeek Whale: color theme`:
 
-- **DeepSeek default** — the original look (blue whale with `x0.5` off-peak, greyed whale with `PEAK` at peak).
-- **Traffic light** — green whale and label off-peak, red at peak, drawn from the app theme's success and danger colors so it matches every Hermes theme.
-- **Custom** — pick your own off-peak and peak colors with the two color pickers.
+- **Legacy blue / grey** — the original look (blue whale with `x0.5` off-peak, greyed whale with `PEAK` at peak). The 30-minute warning still shows in the label (`PEAK in Nm`) but the whale stays blue until peak starts.
+- **Stoplight** — green off-peak, yellow during the 30-minute warning, red at peak, drawn from the app theme's success and danger colors (with a yellow fallback until Hermes defines a warning color) so it matches every Hermes theme.
+- **Custom** — pick your own colors for all three states with the three color pickers: off-peak, 30-minute warning, and peak.
 
-The chip repaints as soon as you pick. Your choice is saved in the plugin's own storage and restored on the next launch; a fresh install stays on DeepSeek default. Changing the theme only recolors the chip — the peak/off-peak math and countdown are unchanged.
+The chip repaints as soon as you pick a mode or color, and each 30-second refresh keeps the active theme. Your choice is saved in the plugin's own storage and restored on the next launch; a fresh install stays on Legacy blue / grey. A theme saved by version 1.2.1 keeps its mode and colors and gains the default warning color. Changing the theme only recolors the chip — the peak/off-peak math and countdown are unchanged.
 
 ## FAQ
 
 **When are DeepSeek off-peak hours?**
 Every hour outside 01:00–04:00 and 06:00–10:00 UTC, Monday–Friday — plus full weekends and Chinese public holidays. Off-peak tokens cost half the peak rate.
 
+**What is the 30-minute warning?**
+In the last 30 minutes before a peak window starts (for example 00:30–01:00 UTC before the 01:00 peak), the chip label reads `PEAK in Nm` and the detail line says how long until peak starts. Stoplight turns yellow for those 30 minutes; Custom paints your warning color.
+
 **Does the whale work on weekends?**
-Yes — and it stays blue all weekend, since weekends are always off-peak.
+Yes — and it stays in its off-peak look all weekend, since weekends are always off-peak and never enter the 30-minute warning.
 
 **Does it send any data anywhere?**
 No. It reads your clock and does arithmetic locally. Nothing leaves your machine.
